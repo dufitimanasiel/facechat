@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Lock, User } from 'lucide-react';
 import axios from '../utils/axios';
 import useAuthStore from '../store/authStore';
@@ -174,7 +174,10 @@ const Login = () => {
           </form>
 
           <div className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
-            <p>Admin creates all user accounts. No public registration.</p>
+            Don&apos;t have an account?{' '}
+            <Link to="/register" className="text-primary-600 hover:underline font-medium">
+              Create one free
+            </Link>
           </div>
         </CardContent>
       </Card>

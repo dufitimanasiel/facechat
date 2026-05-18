@@ -6,15 +6,15 @@ async function runMigration() {
   try {
     console.log('Running AI Monitoring migration...');
     
-    const sqlPath = path.join(__dirname, '../../database/schema.sql');
+    const sqlPath = path.join(__dirname, '../../database/supabase.sql');
     const sql = fs.readFileSync(sqlPath, 'utf8');
-    
-    // Extract only AI monitoring tables from schema.sql
-    const aiMonitoringSection = sql.split('-- ============================================================\n-- AI Security Monitoring System Tables\n-- ============================================================')[1];
-    
-    if (!aiMonitoringSection) {
-      throw new Error('AI Monitoring section not found in schema.sql');
+
+    const marker = '-- SECTION: AI_SECURITY_MONITORING';
+    const start = sql.indexOf(marker);
+    if (start === -1) {
+      throw new Error(`AI Monitoring section not found in supabase.sql (expected marker: ${marker})`);
     }
+    const aiMonitoringSection = sql.slice(start);
     
     // Split SQL into individual statements
     const statements = aiMonitoringSection.split(';').filter(stmt => stmt.trim());
@@ -25,7 +25,7 @@ async function runMigration() {
           await db.query(statement);
           console.log('✓ Executed statement');
         } catch (error) {
-          if (error.code !== 'ER_TABLE_EXISTS_ERROR' && error.code !== 'ER_DUP_KEYNAME') {
+          if (error.code !== '42P07' && error.code !== '42710') {
             console.error('Error executing statement:', error.message);
           }
         }

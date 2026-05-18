@@ -24,7 +24,7 @@ UPLOAD_DIR=./uploads
 
 3. Import the database schema:
 ```bash
-mysql -u root -p < database/schema.sql
+Run `database/supabase.sql` in the Supabase SQL Editor (see SUPABASE_SETUP.md).
 ```
 
 4. Start the server:

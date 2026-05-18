@@ -5,6 +5,7 @@ import useAuthStore from './store/authStore';
 import SplashScreen from './components/SplashScreen';
 import Layout from './components/Layout';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import Feed from './pages/Feed';
 import Messages from './pages/Messages';
 import Friends from './pages/Friends';
@@ -47,6 +48,7 @@ function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
               
               <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                 <Route path="/" element={<Feed />} />

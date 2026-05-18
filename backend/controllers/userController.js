@@ -98,8 +98,18 @@ exports.updateUser = async (req, res) => {
     const { username, email, password, full_name, role, is_active, is_blocked } = req.body;
 
     const updateData = { username, email, full_name, role, is_active, is_blocked };
+
     if (password) {
-      updateData.password = password;
+      const targetUser = await User.findById(req.params.id);
+      if (targetUser?.auth_id) {
+        const { supabaseAdmin } = require('../config/supabase');
+        const { error } = await supabaseAdmin.auth.admin.updateUserById(targetUser.auth_id, {
+          password,
+        });
+        if (error) {
+          return res.status(400).json({ success: false, message: error.message });
+        }
+      }
     }
 
     await User.update(req.params.id, updateData);

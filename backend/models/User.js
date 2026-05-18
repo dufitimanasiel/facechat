@@ -1,30 +1,35 @@
 const db = require('../config/database');
-const bcrypt = require('bcryptjs');
 
 class User {
   static async create(userData) {
-    const { username, email, password, full_name, role = 'user' } = userData;
-    const hashedPassword = await bcrypt.hash(password, 10);
-    
-    const [result] = await db.query(
-      `INSERT INTO users (username, email, password, full_name, role) VALUES (?, ?, ?, ?, ?)`,
-      [username, email, hashedPassword, full_name, role]
+    const { username, email, full_name, role = 'user', auth_id } = userData;
+
+    const [rows] = await db.query(
+      `INSERT INTO users (username, email, full_name, role, auth_id) VALUES (?, ?, ?, ?, ?) RETURNING id`,
+      [username, email, full_name, role, auth_id || null]
     );
-    
-    return result.insertId;
+
+    return rows[0]?.id;
   }
 
   static async findByUsername(username) {
-    const [rows] = await db.query(
-      `SELECT * FROM users WHERE username = ?`,
-      [username]
-    );
+    const [rows] = await db.query(`SELECT * FROM users WHERE username = ?`, [username]);
+    return rows[0];
+  }
+
+  static async findByEmail(email) {
+    const [rows] = await db.query(`SELECT * FROM users WHERE email = ?`, [email]);
+    return rows[0];
+  }
+
+  static async findByAuthId(authId) {
+    const [rows] = await db.query(`SELECT * FROM users WHERE auth_id = ?`, [authId]);
     return rows[0];
   }
 
   static async findById(id) {
     const [rows] = await db.query(
-      `SELECT id, username, email, full_name, profile_picture, bio, phone, gender, date_of_birth, location, website, role, is_super_admin, parent_admin_id, is_active, is_blocked, last_seen, online_status, created_at FROM users WHERE id = ?`,
+      `SELECT id, username, email, full_name, profile_picture, bio, phone, gender, date_of_birth, location, website, role, is_super_admin, parent_admin_id, is_active, is_blocked, last_seen, online_status, created_at, auth_id FROM users WHERE id = ?`,
       [id]
     );
     return rows[0];
@@ -35,7 +40,7 @@ class User {
     const params = [];
 
     if (filters.search) {
-      query += ` AND (username LIKE ? OR full_name LIKE ?)`;
+      query += ` AND (username ILIKE ? OR full_name ILIKE ?)`;
       params.push(`%${filters.search}%`, `%${filters.search}%`);
     }
 
@@ -61,11 +66,16 @@ class User {
   }
 
   static async update(id, userData) {
+    const allowed = [
+      'username', 'email', 'full_name', 'profile_picture', 'bio', 'phone',
+      'gender', 'date_of_birth', 'location', 'website', 'role', 'is_active',
+      'is_blocked', 'online_status', 'parent_admin_id', 'is_super_admin',
+    ];
     const updates = [];
     const params = [];
 
-    Object.keys(userData).forEach(key => {
-      if (userData[key] !== undefined && key !== 'id') {
+    Object.keys(userData).forEach((key) => {
+      if (userData[key] !== undefined && allowed.includes(key)) {
         updates.push(`${key} = ?`);
         params.push(userData[key]);
       }
@@ -73,10 +83,9 @@ class User {
 
     if (updates.length === 0) return false;
 
+    updates.push(`updated_at = NOW()`);
     params.push(id);
-    const query = `UPDATE users SET ${updates.join(', ')} WHERE id = ?`;
-    
-    await db.query(query, params);
+    await db.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, params);
     return true;
   }
 
@@ -86,21 +95,11 @@ class User {
   }
 
   static async updateLastSeen(id) {
-    await db.query(
-      `UPDATE users SET last_seen = NOW() WHERE id = ?`,
-      [id]
-    );
+    await db.query(`UPDATE users SET last_seen = NOW() WHERE id = ?`, [id]);
   }
 
   static async updateOnlineStatus(id, status) {
-    await db.query(
-      `UPDATE users SET online_status = ? WHERE id = ?`,
-      [status, id]
-    );
-  }
-
-  static async comparePassword(password, hashedPassword) {
-    return await bcrypt.compare(password, hashedPassword);
+    await db.query(`UPDATE users SET online_status = ? WHERE id = ?`, [status, id]);
   }
 
   static async getSuggestedUsers(userId, limit = 10) {

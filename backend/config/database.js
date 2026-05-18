@@ -1,28 +1,57 @@
-const mysql = require('mysql2');
-require('dotenv').config();
+const path = require('path');
+const { Pool } = require('pg');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-// Create connection pool
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'facechat',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
+const connectionString =
+  process.env.DATABASE_URL ||
+  process.env.SUPABASE_DB_URL;
+
+if (!connectionString) {
+  console.warn(
+    'Warning: DATABASE_URL or SUPABASE_DB_URL not set. Add your Supabase connection string to .env'
+  );
+}
+
+const pool = new Pool({
+  connectionString,
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  max: 10,
 });
 
-// Get promise-based connection
-const promisePool = pool.promise();
+pool.on('connect', () => {
+  console.log('Supabase PostgreSQL connected');
+});
 
-// Test connection
-pool.getConnection((err, connection) => {
-  if (err) {
-    console.error('Database connection failed:', err);
-    return;
+pool.on('error', (err) => {
+  console.error('Database pool error:', err);
+});
+
+/**
+ * MySQL-compatible query wrapper for existing models.
+ */
+async function query(sql, params = []) {
+  let paramIndex = 0;
+  const text = sql.replace(/\?/g, () => `$${++paramIndex}`);
+
+  const trimmed = sql.trim();
+  const isInsert = /^INSERT\s+/i.test(trimmed);
+  let finalText = text;
+
+  if (isInsert && !/RETURNING\s+/i.test(text)) {
+    finalText = `${text.replace(/;\s*$/, '')} RETURNING id`;
   }
-  console.log('Database connected successfully');
-  connection.release();
-});
 
-module.exports = promisePool;
+  const result = await pool.query(finalText, params);
+
+  if (isInsert) {
+    const header = {
+      insertId: result.rows[0]?.id ?? null,
+      affectedRows: result.rowCount,
+    };
+    return [header, result.fields];
+  }
+
+  return [result.rows, result.fields];
+}
+
+module.exports = { query, pool };

@@ -1,4 +1,11 @@
 const db = require('../config/database');
+const parseJson = require('../utils/parseJson');
+
+const normalizePost = (row) => {
+  if (!row) return row;
+  row.media_urls = parseJson(row.media_urls, []);
+  return row;
+};
 
 class Post {
   static async create(postData) {
@@ -21,10 +28,7 @@ class Post {
        WHERE p.id = ?`,
       [id]
     );
-    if (rows.length > 0) {
-      rows[0].media_urls = JSON.parse(rows[0].media_urls || '[]');
-    }
-    return rows[0];
+    return normalizePost(rows[0]);
   }
 
   static async findAll(filters = {}, userId = null) {
@@ -67,10 +71,7 @@ class Post {
     }
 
     const [rows] = await db.query(query, params);
-    rows.forEach(row => {
-      row.media_urls = JSON.parse(row.media_urls || '[]');
-    });
-    return rows;
+    return rows.map(normalizePost);
   }
 
   static async update(id, updateData) {

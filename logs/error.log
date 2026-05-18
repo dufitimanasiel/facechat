@@ -57,3 +57,19 @@
 [2026-05-02T17:57:58.038Z] [ERROR] [Error applying rule sql_injection_attempt:] SyntaxError: Bad escaped character in JSON at position 26 (line 1 column 27) 
 [2026-05-02T17:57:58.042Z] [ERROR] [Error applying rule xss_attempt:] SyntaxError: Bad escaped character in JSON at position 61 (line 1 column 62) 
 [2026-05-02T17:57:58.051Z] [ERROR] [Error applying rule file_upload_anomaly:] TypeError: Cannot read properties of undefined (reading 'join') 
+[2026-05-17T19:20:55.883Z] [ERROR] [Error loading detection rules:] AggregateError 
+[2026-05-17T19:20:55.892Z] [ERROR] [Error logging system event:] AggregateError 
+[2026-05-17T19:25:55.880Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-17T19:30:55.904Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:10:32.824Z] [ERROR] [Error loading detection rules:] AggregateError 
+[2026-05-18T07:10:32.825Z] [ERROR] [Error logging system event:] AggregateError 
+[2026-05-18T07:15:32.848Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:20:32.881Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:25:32.848Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:30:32.868Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:35:32.931Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:40:32.875Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:45:32.890Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:50:32.887Z] [ERROR] [Error storing metrics:] AggregateError 
+[2026-05-18T07:50:37.998Z] [ERROR] [Error loading detection rules:] AggregateError 
+[2026-05-18T07:50:37.999Z] [ERROR] [Error logging system event:] AggregateError 

@@ -1,6 +1,6 @@
 const db = require('../config/database');
 const User = require('../models/User');
-const bcrypt = require('bcryptjs');
+const { supabaseAdmin } = require('../config/supabase');
 
 // @desc    Get all admins (including sub-admins)
 // @route   GET /api/admin/admins
@@ -74,27 +74,39 @@ exports.createSubAdmin = async (req, res) => {
       });
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { username, full_name, role: 'admin' },
+    });
 
-    // Create sub-admin
-    const [result] = await db.query(
-      `INSERT INTO users (username, email, password, full_name, role, is_super_admin, parent_admin_id) 
-       VALUES (?, ?, ?, ?, 'admin', FALSE, ?)`,
-      [username, email, hashedPassword, full_name, req.user.id]
-    );
+    if (authError) {
+      return res.status(400).json({ success: false, message: authError.message });
+    }
 
-    // Log audit
+    await new Promise((r) => setTimeout(r, 300));
+    const profile = await User.findByAuthId(authData.user.id);
+
+    if (profile) {
+      await db.query(
+        `UPDATE users SET username = ?, full_name = ?, role = 'admin', is_super_admin = FALSE, parent_admin_id = ? WHERE id = ?`,
+        [username, full_name, req.user.id, profile.id]
+      );
+    }
+
+    const created = profile ? await User.findById(profile.id) : null;
+
     await db.query(
       `INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)`,
-      [req.user.id, 'create_sub_admin', 'user', result.insertId, JSON.stringify({ username, email })]
+      [req.user.id, 'create_sub_admin', 'user', created?.id, JSON.stringify({ username, email })]
     );
 
     res.status(201).json({
       success: true,
       message: 'Sub-admin created successfully',
       data: {
-        id: result.insertId,
+        id: created?.id,
         username,
         email,
         full_name,
@@ -385,9 +397,19 @@ exports.resetPassword = async (req, res) => {
       });
     }
 
-    await User.update(req.params.id, { password: new_password });
+    const targetUser = await User.findById(req.params.id);
+    if (!targetUser?.auth_id) {
+      return res.status(400).json({ success: false, message: 'User has no auth account' });
+    }
 
-    // Log audit
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(targetUser.auth_id, {
+      password: new_password,
+    });
+
+    if (error) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+
     await db.query(
       `INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)`,
       [req.user.id, 'reset_password', 'user', req.params.id, JSON.stringify({ target_user: req.params.id })]

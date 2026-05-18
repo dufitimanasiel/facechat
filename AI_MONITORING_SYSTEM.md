@@ -61,7 +61,7 @@ The AI Security Monitoring System is a comprehensive, professional-grade securit
 - Resolution strategies
 - Auto-resolution settings
 
-#### 4. **Database Schema** (`database/schema.sql`)
+#### 4. **Database Schema** (`database/supabase.sql` — section `AI_SECURITY_MONITORING`)
 - Security incidents tracking
 - Resolution actions logging
 - System metrics storage

@@ -1,11 +1,11 @@
 # FaceChat - Modern Social Media & Chat Application
 
-A full-featured social media and chat web application built with React.js, Node.js, Express.js, MySQL, and Socket.io.
+A full-featured social media and chat web application built with React.js, Node.js, Express.js, **Supabase** (PostgreSQL + Auth), and Socket.io.
 
 ## Features
 
 ### Core Features
-- **Authentication System**: Secure login with JWT, password hashing with bcrypt
+- **Authentication System**: Supabase Auth with public sign-up and secure sessions
 - **Role-based Access Control**: Admin and user roles with different permissions
 - **Real-time Communication**: Socket.io for instant messaging
 - **Social Feed**: News feed style home page with posts, likes, comments
@@ -53,9 +53,8 @@ A full-featured social media and chat web application built with React.js, Node.
 - Node.js
 - Express.js
 - Socket.io
-- MySQL
-- JWT
-- bcryptjs
+- Supabase (PostgreSQL + Auth)
+- pg
 - Multer (File Uploads)
 - Express Validator
 
@@ -150,28 +149,24 @@ facechat/
 │   ├── postcss.config.js
 │   └── README.md
 ├── database/
-│   └── schema.sql
+│   └── supabase.sql
 └── README.md
 ```
 
 ## Installation
 
 ### Prerequisites
-- Node.js (v16 or higher)
-- MySQL (v5.7 or higher)
+- Node.js (v18 or higher)
+- A [Supabase](https://supabase.com) project
 - npm or yarn
 
 ### Database Setup
 
-1. Create a MySQL database:
-```sql
-CREATE DATABASE facechat;
-```
+See **[SUPABASE_SETUP.md](./SUPABASE_SETUP.md)** for full instructions.
 
-2. Import the schema:
-```bash
-mysql -u root -p facechat < database/schema.sql
-```
+1. Create a Supabase project.
+2. Run `database/supabase.sql` in the Supabase SQL Editor.
+3. Copy API keys and database URL into `backend/.env` and `frontend/.env`.
 
 ### Backend Setup
 
@@ -185,20 +180,7 @@ cd backend
 npm install
 ```
 
-3. Configure environment variables in `.env`:
-```env
-PORT=5000
-NODE_ENV=development
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=your_mysql_password
-DB_NAME=facechat
-JWT_SECRET=your_super_secret_jwt_key_change_this
-JWT_EXPIRE=7d
-CLIENT_URL=http://localhost:3000
-MAX_FILE_SIZE=10485760
-UPLOAD_DIR=./uploads
-```
+3. Configure environment variables in `.env` (see `backend/.env.example`).
 
 4. Start the backend server:
 ```bash
@@ -227,14 +209,13 @@ npm install
 npm run dev
 ```
 
-The frontend will run on `http://localhost:3000`
+The frontend will run on `http://localhost:5173` (Vite).
 
-## Default Admin Account
+## Accounts
 
-- **Username**: `admin`
-- **Password**: `facechat@!`
-
-**Important**: Change the admin password after first login for security.
+- **Anyone** can register at `/register`.
+- To make a user an admin, run in Supabase SQL:  
+  `UPDATE users SET role = 'admin', is_super_admin = true WHERE email = 'you@example.com';`
 
 ## Usage
 
@@ -248,7 +229,7 @@ The frontend will run on `http://localhost:3000`
 
 ### For Users
 
-1. Login with credentials provided by admin
+1. Register at `/register` or sign in at `/login`
 2. Update your profile in Settings
 3. Create posts on the Feed
 4. Send friend requests to connect with others
@@ -258,7 +239,8 @@ The frontend will run on `http://localhost:3000`
 ## API Documentation
 
 ### Authentication
-- `POST /api/auth/login` - Login
+- `POST /api/auth/signup` - Public registration
+- `POST /api/auth/login` - Login (username or email + password)
 - `POST /api/auth/logout` - Logout
 - `GET /api/auth/me` - Get current user
 

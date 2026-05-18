@@ -48,7 +48,7 @@ npm run dev
 
 ### 4. Database Setup
 ```bash
-mysql -u root -p < database/schema.sql
+-- Run database/supabase.sql in Supabase SQL Editor (see SUPABASE_SETUP.md)
 ```
 
 ## Production Deployment
@@ -134,7 +134,7 @@ chmod 755 /var/www/facechat/uploads
 
 #### Import Database Schema
 ```bash
-mysql -u facechat -p facechat < database/schema.sql
+-- Run database/supabase.sql in Supabase SQL Editor
 ```
 
 #### Start with PM2
