@@ -100,16 +100,9 @@ exports.updateUser = async (req, res) => {
     const updateData = { username, email, full_name, role, is_active, is_blocked };
 
     if (password) {
-      const targetUser = await User.findById(req.params.id);
-      if (targetUser?.auth_id) {
-        const { supabaseAdmin } = require('../config/supabase');
-        const { error } = await supabaseAdmin.auth.admin.updateUserById(targetUser.auth_id, {
-          password,
-        });
-        if (error) {
-          return res.status(400).json({ success: false, message: error.message });
-        }
-      }
+      const bcrypt = require('bcryptjs');
+      const password_hash = await bcrypt.hash(password, 12);
+      updateData.password_hash = password_hash;
     }
 
     await User.update(req.params.id, updateData);

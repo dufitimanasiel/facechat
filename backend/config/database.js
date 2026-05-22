@@ -19,7 +19,7 @@ const pool = new Pool({
 });
 
 pool.on('connect', () => {
-  console.log('Supabase PostgreSQL connected');
+  console.log('PostgreSQL connected');
 });
 
 pool.on('error', (err) => {
@@ -53,5 +53,63 @@ async function query(sql, params = []) {
 
   return [result.rows, result.fields];
 }
+
+/**
+ * Ensure the users table exists with all required columns.
+ * Runs once at startup; safe to call multiple times (uses IF NOT EXISTS / ADD COLUMN IF NOT EXISTS).
+ */
+async function initSchema() {
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id            SERIAL PRIMARY KEY,
+        username      VARCHAR(50)  UNIQUE NOT NULL,
+        email         VARCHAR(255) UNIQUE NOT NULL,
+        password_hash TEXT,
+        full_name     VARCHAR(100),
+        profile_picture TEXT,
+        bio           TEXT,
+        phone         VARCHAR(30),
+        gender        VARCHAR(20),
+        date_of_birth DATE,
+        location      VARCHAR(100),
+        website       VARCHAR(255),
+        role          VARCHAR(20)  NOT NULL DEFAULT 'user',
+        is_active     BOOLEAN      NOT NULL DEFAULT TRUE,
+        is_blocked    BOOLEAN      NOT NULL DEFAULT FALSE,
+        is_super_admin BOOLEAN     NOT NULL DEFAULT FALSE,
+        parent_admin_id INTEGER    REFERENCES users(id) ON DELETE SET NULL,
+        auth_id       TEXT,
+        online_status VARCHAR(20)  DEFAULT 'offline',
+        last_seen     TIMESTAMPTZ,
+        created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+        updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    // Add any columns that may be missing from an older schema
+    const alterations = [
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_picture TEXT`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT FALSE`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_super_admin BOOLEAN NOT NULL DEFAULT FALSE`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS online_status VARCHAR(20) DEFAULT 'offline'`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_id TEXT`,
+    ];
+
+    for (const sql of alterations) {
+      await pool.query(sql);
+    }
+
+    console.log('Database schema initialised');
+  } catch (err) {
+    console.error('Schema init error:', err.message);
+  }
+}
+
+// Run schema init in the background so it doesn't block startup
+initSchema();
 
 module.exports = { query, pool };
