@@ -1,4 +1,4 @@
-const { supabaseAdmin } = require('../config/supabase');
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 require('dotenv').config({ path: './.env' });
 
@@ -19,16 +19,17 @@ exports.protect = async (req, res, next) => {
       });
     }
 
-    const { data: authData, error } = await supabaseAdmin.auth.getUser(token);
-
-    if (error || !authData?.user) {
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_jwt_secret_change_me');
+    } catch (err) {
       return res.status(401).json({
         success: false,
         message: 'Not authorized to access this route',
       });
     }
 
-    const profile = await User.findByAuthId(authData.user.id);
+    const profile = await User.findById(decoded.id);
 
     if (!profile) {
       return res.status(401).json({
@@ -53,7 +54,6 @@ exports.protect = async (req, res, next) => {
 
     req.user = {
       id: profile.id,
-      auth_id: profile.auth_id,
       role: profile.role,
       is_super_admin: profile.is_super_admin || false,
       username: profile.username,

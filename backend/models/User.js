@@ -2,23 +2,30 @@ const db = require('../config/database');
 
 class User {
   static async create(userData) {
-    const { username, email, full_name, role = 'user', auth_id } = userData;
+    const { username, email, full_name, role = 'user', auth_id, password_hash } = userData;
 
-    const [rows] = await db.query(
-      `INSERT INTO users (username, email, full_name, role, auth_id) VALUES (?, ?, ?, ?, ?) RETURNING id`,
-      [username, email, full_name, role, auth_id || null]
+    // db.query returns [header, fields] for INSERT, where header = { insertId, affectedRows }
+    const [header] = await db.query(
+      `INSERT INTO users (username, email, full_name, role, auth_id, password_hash) VALUES (?, ?, ?, ?, ?, ?)`,
+      [username, email, full_name, role, auth_id || null, password_hash || null]
     );
 
-    return rows[0]?.id;
+    return header.insertId;
   }
 
   static async findByUsername(username) {
-    const [rows] = await db.query(`SELECT * FROM users WHERE username = ?`, [username]);
+    const [rows] = await db.query(
+      `SELECT id, username, email, full_name, profile_picture, bio, phone, gender, date_of_birth, location, website, role, is_super_admin, parent_admin_id, is_active, is_blocked, last_seen, online_status, created_at, auth_id, password_hash FROM users WHERE username = ?`,
+      [username]
+    );
     return rows[0];
   }
 
   static async findByEmail(email) {
-    const [rows] = await db.query(`SELECT * FROM users WHERE email = ?`, [email]);
+    const [rows] = await db.query(
+      `SELECT id, username, email, full_name, profile_picture, bio, phone, gender, date_of_birth, location, website, role, is_super_admin, parent_admin_id, is_active, is_blocked, last_seen, online_status, created_at, auth_id, password_hash FROM users WHERE email = ?`,
+      [email]
+    );
     return rows[0];
   }
 
@@ -30,6 +37,15 @@ class User {
   static async findById(id) {
     const [rows] = await db.query(
       `SELECT id, username, email, full_name, profile_picture, bio, phone, gender, date_of_birth, location, website, role, is_super_admin, parent_admin_id, is_active, is_blocked, last_seen, online_status, created_at, auth_id FROM users WHERE id = ?`,
+      [id]
+    );
+    return rows[0];
+  }
+
+  // Like findById but also returns password_hash for auth operations
+  static async findByIdWithHash(id) {
+    const [rows] = await db.query(
+      `SELECT id, username, email, full_name, profile_picture, bio, phone, gender, date_of_birth, location, website, role, is_super_admin, parent_admin_id, is_active, is_blocked, last_seen, online_status, created_at, auth_id, password_hash FROM users WHERE id = ?`,
       [id]
     );
     return rows[0];
@@ -70,6 +86,7 @@ class User {
       'username', 'email', 'full_name', 'profile_picture', 'bio', 'phone',
       'gender', 'date_of_birth', 'location', 'website', 'role', 'is_active',
       'is_blocked', 'online_status', 'parent_admin_id', 'is_super_admin',
+      'password_hash',
     ];
     const updates = [];
     const params = [];

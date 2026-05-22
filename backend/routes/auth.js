@@ -13,7 +13,7 @@ const {
 
 router.post('/signup', validateSignup, signup);
 router.post('/login', validateLogin, login);
-router.post('/register', protect, authorize('admin', 'sub-admin'), validateRegister, register);
+router.post('/register', validateRegister, register);
 router.get('/me', protect, getMe);
 router.post('/logout', protect, logout);
 router.put('/update-password', protect, updatePassword);
