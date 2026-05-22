@@ -26,10 +26,15 @@ const storyRoutes = require('./routes/stories');
 const app = express();
 const server = http.createServer(app);
 
+// Allowed origins: always include localhost for development; add CLIENT_URL in production
+const allowedOrigins = process.env.CLIENT_URL
+  ? [process.env.CLIENT_URL, 'http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002']
+  : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002'];
+
 // Socket.io setup
 const io = new Server(server, {
   cors: {
-    origin: ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002'],
+    origin: allowedOrigins,
     methods: ['GET', 'POST'],
     credentials: true
   }
@@ -46,7 +51,7 @@ app.use(
   })
 );
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002'],
+  origin: allowedOrigins,
   credentials: true
 }));
 app.use(express.json({ limit: '10mb' }));
